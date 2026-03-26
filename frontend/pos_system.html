@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>POS System</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #222636;
+    --border: #2e3248;
+    --accent: #6366f1;
+    --accent2: #818cf8;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --mono: 'DM Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  body { font-family: var(--sans); background: var(--bg); color: var(--text); min-height: 100vh; display: flex; }
+
+  /* Sidebar */
+  .sidebar {
+    width: 220px; min-height: 100vh; background: var(--surface);
+    border-right: 1px solid var(--border); display: flex; flex-direction: column;
+    padding: 24px 0; position: fixed; top: 0; left: 0; bottom: 0;
+  }
+  .logo { padding: 0 20px 28px; font-size: 18px; font-weight: 600; color: var(--accent2); letter-spacing: -0.3px; }
+  .logo span { color: var(--text); }
+  .nav-item {
+    padding: 10px 20px; cursor: pointer; border-left: 3px solid transparent;
+    transition: all 0.15s; color: var(--muted); font-size: 14px; font-weight: 400;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .nav-item:hover { color: var(--text); background: var(--surface2); }
+  .nav-item.active { color: var(--accent2); border-left-color: var(--accent); background: rgba(99,102,241,0.08); }
+  .nav-icon { width: 18px; height: 18px; opacity: 0.7; }
+
+  /* Main */
+  .main { margin-left: 220px; flex: 1; padding: 32px; min-height: 100vh; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  .page-header { margin-bottom: 28px; }
+  .page-header h1 { font-size: 24px; font-weight: 600; letter-spacing: -0.5px; }
+  .page-header p { color: var(--muted); font-size: 14px; margin-top: 4px; }
+
+  /* Stats */
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 20px; position: relative; overflow: hidden;
+  }
+  .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--accent); }
+  .stat-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; }
+  .stat-value { font-size: 28px; font-weight: 600; font-family: var(--mono); }
+  .stat-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  /* Cards & Tables */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px; margin-bottom: 20px; }
+  .card-title { font-size: 16px; font-weight: 500; margin-bottom: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; padding: 10px 12px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; border-bottom: 1px solid var(--border); }
+  td { padding: 12px; border-bottom: 1px solid rgba(46,50,72,0.5); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface2); }
+
+  /* Badge */
+  .badge { display: inline-flex; padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 500; }
+  .badge-success { background: rgba(16,185,129,0.12); color: var(--success); }
+  .badge-warning { background: rgba(245,158,11,0.12); color: var(--warning); }
+  .badge-danger  { background: rgba(239,68,68,0.12); color: var(--danger); }
+  .badge-accent  { background: rgba(99,102,241,0.12); color: var(--accent2); }
+
+  /* Forms */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1 / -1; }
+  label { font-size: 12px; color: var(--muted); font-weight: 500; }
+  input, select, textarea {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 9px 12px; color: var(--text); font-family: var(--sans); font-size: 14px;
+    outline: none; transition: border 0.15s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  select option { background: var(--surface2); }
+
+  /* Buttons */
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border-radius: 8px; font-family: var(--sans); font-size: 14px; font-weight: 500; cursor: pointer; border: none; transition: all 0.15s; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent2); }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { color: var(--text); border-color: var(--accent); }
+  .btn-success { background: rgba(16,185,129,0.15); color: var(--success); border: 1px solid rgba(16,185,129,0.3); }
+  .btn-danger { background: rgba(239,68,68,0.1); color: var(--danger); border: 1px solid rgba(239,68,68,0.25); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+  /* POS Cart Layout */
+  .pos-layout { display: grid; grid-template-columns: 1fr 360px; gap: 20px; height: calc(100vh - 160px); }
+  .product-grid { overflow-y: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-content: start; }
+  .product-tile {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 16px; cursor: pointer; transition: all 0.15s;
+  }
+  .product-tile:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .product-tile:active { transform: translateY(0); }
+  .pt-name { font-weight: 500; font-size: 14px; margin-bottom: 4px; }
+  .pt-sku { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+  .pt-price { font-size: 18px; font-weight: 600; font-family: var(--mono); color: var(--accent2); margin-top: 8px; }
+  .pt-stock { font-size: 11px; margin-top: 4px; }
+
+  /* Cart */
+  .cart { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; display: flex; flex-direction: column; height: 100%; }
+  .cart-header { padding: 16px 20px; border-bottom: 1px solid var(--border); font-weight: 500; display: flex; justify-content: space-between; align-items: center; }
+  .cart-items { flex: 1; overflow-y: auto; padding: 12px; }
+  .cart-item { display: flex; align-items: center; gap: 10px; padding: 10px; background: var(--surface2); border-radius: 8px; margin-bottom: 8px; }
+  .ci-name { flex: 1; font-size: 13px; }
+  .ci-qty { display: flex; align-items: center; gap: 6px; }
+  .ci-qty button { width: 24px; height: 24px; background: var(--border); border: none; color: var(--text); border-radius: 4px; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+  .ci-price { font-family: var(--mono); font-size: 13px; min-width: 70px; text-align: right; }
+  .cart-footer { padding: 16px 20px; border-top: 1px solid var(--border); }
+  .cart-row { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 8px; }
+  .cart-row.total { font-weight: 600; font-size: 18px; font-family: var(--mono); border-top: 1px solid var(--border); padding-top: 12px; margin-top: 4px; }
+  .cart-row .muted { color: var(--muted); }
+
+  /* Search bar */
+  .search-bar { position: relative; margin-bottom: 16px; }
+  .search-bar input { width: 100%; padding-left: 36px; }
+  .search-bar::before { content: '🔍'; position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 12px; }
+
+  /* Modal */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 100; display: none; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 28px; width: 520px; max-height: 85vh; overflow-y: auto; }
+  .modal-title { font-size: 18px; font-weight: 600; margin-bottom: 20px; }
+
+  /* Alert */
+  .alert { padding: 12px 16px; border-radius: 8px; font-size: 14px; margin-bottom: 16px; }
+  .alert-success { background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.3); color: var(--success); }
+  .alert-danger { background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.25); color: var(--danger); }
+
+  /* Toolbar */
+  .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+
+  /* Empty state */
+  .empty { text-align: center; padding: 40px; color: var(--muted); font-size: 14px; }
+
+  /* PO items */
+  .po-items-builder { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-top: 8px; }
+  .po-item-row { display: grid; grid-template-columns: 1fr 80px 100px 32px; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); align-items: center; font-size: 13px; }
+  .po-item-row:last-child { border-bottom: none; }
+  .po-item-row input { padding: 4px 8px; font-size: 13px; }
+
+  scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="logo">⬡ <span>POS</span>System</div>
+  <div class="nav-item active" onclick="showPage('dashboard')">
+    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+    Dashboard
+  </div>
+  <div class="nav-item" onclick="showPage('pos')">
+    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+    Point of Sale
+  </div>
+  <div class="nav-item" onclick="showPage('inventory')">
+    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg>
+    Inventory
+  </div>
+  <div class="nav-item" onclick="showPage('procurement')">
+    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/></svg>
+    Procurement
+  </div>
+  <div class="nav-item" onclick="showPage('sales')">
+    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    Sales History
+  </div>
+  <div style="margin-top: auto; padding: 16px 20px;">
+    <div style="font-size:11px; color:var(--muted);">API: <span style="font-family:var(--mono); color:var(--accent2);" id="api-status">localhost:8000</span></div>
+    <input id="api-url" style="width:100%;margin-top:6px;font-size:11px;padding:5px 8px;" value="http://localhost:8000" oninput="API_BASE=this.value" placeholder="API URL">
+  </div>
+</aside>
+
+<!-- Main Content -->
+<main class="main">
+
+  <!-- Dashboard -->
+  <div class="page active" id="page-dashboard">
+    <div class="page-header">
+      <h1>Dashboard</h1>
+      <p>Overview of your business today</p>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Today's Revenue</div>
+        <div class="stat-value" id="stat-today-rev">₹0</div>
+        <div class="stat-sub" id="stat-today-tx">0 transactions</div>
+      </div>
+      <div class="stat-card" style="--accent:#10b981;">
+        <div class="stat-label">Total Revenue</div>
+        <div class="stat-value" id="stat-total-rev">₹0</div>
+        <div class="stat-sub" id="stat-total-tx">all time</div>
+      </div>
+      <div class="stat-card" style="--accent:#f59e0b;">
+        <div class="stat-label">Products</div>
+        <div class="stat-value" id="stat-products">0</div>
+        <div class="stat-sub">in inventory</div>
+      </div>
+      <div class="stat-card" style="--accent:#ef4444;">
+        <div class="stat-label">Low Stock</div>
+        <div class="stat-value" id="stat-lowstock">0</div>
+        <div class="stat-sub">need reorder</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Low Stock Alerts</div>
+      <table>
+        <thead><tr><th>Product</th><th>SKU</th><th>In Stock</th><th>Reorder At</th><th>Status</th></tr></thead>
+        <tbody id="low-stock-table"><tr><td colspan="5" class="empty">Loading...</td></tr></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">Recent Sales</div>
+      <table>
+        <thead><tr><th>Invoice</th><th>Customer</th><th>Total</th><th>Payment</th><th>Time</th></tr></thead>
+        <tbody id="recent-sales-table"><tr><td colspan="5" class="empty">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- POS -->
+  <div class="page" id="page-pos">
+    <div class="page-header">
+      <h1>Point of Sale</h1>
+      <p>Click products to add to cart</p>
+    </div>
+    <div class="pos-layout">
+      <div>
+        <div class="search-bar"><input type="text" placeholder="Search products by name or SKU..." id="pos-search" oninput="filterProducts()"></div>
+        <div class="product-grid" id="product-grid"><div class="empty">Loading products...</div></div>
+      </div>
+      <div class="cart">
+        <div class="cart-header">
+          <span>Cart <span id="cart-count" style="color:var(--muted);">(0)</span></span>
+          <button class="btn btn-ghost btn-sm" onclick="clearCart()">Clear</button>
+        </div>
+        <div style="padding:12px 20px; border-bottom:1px solid var(--border);">
+          <div class="form-group">
+            <label>Customer Name</label>
+            <input type="text" id="cust-name" placeholder="Walk-in customer">
+          </div>
+          <div class="form-group" style="margin-top:8px;">
+            <label>Payment Method</label>
+            <select id="pay-method">
+              <option value="cash">Cash</option>
+              <option value="card">Card</option>
+              <option value="upi">UPI</option>
+            </select>
+          </div>
+        </div>
+        <div class="cart-items" id="cart-items"><div class="empty">Add products to get started</div></div>
+        <div class="cart-footer">
+          <div class="form-group" style="margin-bottom:10px;">
+            <label>Discount (₹)</label>
+            <input type="number" id="cart-discount" value="0" min="0" oninput="updateCartTotals()">
+          </div>
+          <div class="cart-row"><span class="muted">Subtotal</span><span id="cart-subtotal">₹0.00</span></div>
+          <div class="cart-row"><span class="muted">Discount</span><span id="cart-disc-display">-₹0.00</span></div>
+          <div class="cart-row"><span class="muted">GST (18%)</span><span id="cart-tax">₹0.00</span></div>
+          <div class="cart-row total"><span>Total</span><span id="cart-total">₹0.00</span></div>
+          <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:14px;" onclick="processSale()">Confirm Sale & Print</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Inventory -->
+  <div class="page" id="page-inventory">
+    <div class="page-header"><h1>Inventory</h1><p>Manage products and stock levels</p></div>
+    <div class="toolbar">
+      <div class="search-bar" style="margin:0;flex:1;max-width:300px;"><input type="text" placeholder="Search products..." id="inv-search" oninput="filterInventory()"></div>
+      <button class="btn btn-primary" onclick="openModal('modal-add-product')">+ Add Product</button>
+    </div>
+    <div class="card" style="padding:0;overflow:hidden;">
+      <table>
+        <thead><tr><th>Name</th><th>SKU</th><th>Category</th><th>Sale Price</th><th>Cost</th><th>Stock</th><th>Reorder</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="inventory-table"><tr><td colspan="9" class="empty">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Procurement -->
+  <div class="page" id="page-procurement">
+    <div class="page-header"><h1>Procurement</h1><p>Manage suppliers and purchase orders</p></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+      <div>
+        <div class="toolbar">
+          <span style="font-weight:500;">Suppliers</span>
+          <button class="btn btn-ghost btn-sm" onclick="openModal('modal-add-supplier')">+ Add Supplier</button>
+        </div>
+        <div class="card" style="padding:0;">
+          <table>
+            <thead><tr><th>Name</th><th>Email</th><th>Phone</th></tr></thead>
+            <tbody id="suppliers-table"><tr><td colspan="3" class="empty">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <div class="toolbar">
+          <span style="font-weight:500;">Purchase Orders</span>
+          <button class="btn btn-primary btn-sm" onclick="openModal('modal-create-po')">+ Create PO</button>
+        </div>
+        <div class="card" style="padding:0;">
+          <table>
+            <thead><tr><th>Supplier</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="po-table"><tr><td colspan="4" class="empty">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sales History -->
+  <div class="page" id="page-sales">
+    <div class="page-header"><h1>Sales History</h1><p>All transactions</p></div>
+    <div class="card" style="padding:0;">
+      <table>
+        <thead><tr><th>Invoice</th><th>Customer</th><th>Subtotal</th><th>Tax</th><th>Discount</th><th>Total</th><th>Payment</th><th>Date</th></tr></thead>
+        <tbody id="sales-table"><tr><td colspan="8" class="empty">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+
+<!-- Modals -->
+<div class="modal-overlay" id="modal-add-product">
+  <div class="modal">
+    <div class="modal-title">Add Product</div>
+    <div id="product-form-alert"></div>
+    <div class="form-grid">
+      <div class="form-group"><label>Product Name *</label><input id="pf-name" type="text" placeholder="e.g. Basmati Rice 1kg"></div>
+      <div class="form-group"><label>SKU *</label><input id="pf-sku" type="text" placeholder="e.g. RICE-001"></div>
+      <div class="form-group"><label>Category</label><input id="pf-cat" type="text" placeholder="e.g. Groceries"></div>
+      <div class="form-group"><label>Sale Price (₹) *</label><input id="pf-price" type="number" step="0.01"></div>
+      <div class="form-group"><label>Cost Price (₹)</label><input id="pf-cost" type="number" step="0.01"></div>
+      <div class="form-group"><label>Initial Stock</label><input id="pf-stock" type="number" value="0"></div>
+      <div class="form-group"><label>Reorder Level</label><input id="pf-reorder" type="number" value="10"></div>
+      <div class="form-group"><label>Supplier</label><select id="pf-supplier"><option value="">None</option></select></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:20px;">
+      <button class="btn btn-primary" onclick="saveProduct()">Save Product</button>
+      <button class="btn btn-ghost" onclick="closeModal('modal-add-product')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-add-supplier">
+  <div class="modal">
+    <div class="modal-title">Add Supplier</div>
+    <div class="form-grid">
+      <div class="form-group full"><label>Name *</label><input id="sf-name" type="text"></div>
+      <div class="form-group"><label>Email</label><input id="sf-email" type="email"></div>
+      <div class="form-group"><label>Phone</label><input id="sf-phone" type="tel"></div>
+      <div class="form-group full"><label>Address</label><input id="sf-addr" type="text"></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:20px;">
+      <button class="btn btn-primary" onclick="saveSupplier()">Save</button>
+      <button class="btn btn-ghost" onclick="closeModal('modal-add-supplier')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-create-po">
+  <div class="modal" style="width:600px;">
+    <div class="modal-title">Create Purchase Order</div>
+    <div class="form-group" style="margin-bottom:14px;"><label>Supplier *</label><select id="po-supplier-sel"><option value="">Select supplier</option></select></div>
+    <div class="form-group" style="margin-bottom:14px;"><label>Notes</label><input id="po-notes" type="text" placeholder="Optional notes"></div>
+    <div class="card-title" style="font-size:14px;margin-bottom:8px;">Items</div>
+    <div class="po-items-builder" id="po-items-builder">
+      <div class="po-item-row" style="background:var(--surface2);font-weight:500;font-size:12px;color:var(--muted);">
+        <span>Product</span><span>Qty</span><span>Unit Cost (₹)</span><span></span>
+      </div>
+    </div>
+    <button class="btn btn-ghost btn-sm" style="margin-top:10px;" onclick="addPOItemRow()">+ Add Item</button>
+    <div style="display:flex;gap:10px;margin-top:20px;">
+      <button class="btn btn-primary" onclick="savePO()">Create Order</button>
+      <button class="btn btn-ghost" onclick="closeModal('modal-create-po')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-sale-success">
+  <div class="modal" style="text-align:center;">
+    <div style="font-size:48px;margin-bottom:16px;">✅</div>
+    <div class="modal-title" style="text-align:center;">Sale Complete!</div>
+    <div id="sale-receipt" style="background:var(--surface2);border-radius:8px;padding:16px;text-align:left;font-family:var(--mono);font-size:13px;white-space:pre-line;margin-bottom:20px;"></div>
+    <button class="btn btn-primary" style="margin-right:8px;" onclick="closeModal('modal-sale-success');loadDashboard()">Done</button>
+  </div>
+</div>
+
+<script>
+let API_BASE = 'http://localhost:8000';
+let cart = [];
+let allProducts = [];
+let allSuppliers = [];
+let poItemCount = 0;
+
+// ── Utilities ──
+const $ = id => document.getElementById(id);
+const fmt = n => '₹' + parseFloat(n||0).toFixed(2);
+const ts = d => new Date(d).toLocaleString('en-IN', {dateStyle:'short',timeStyle:'short'});
+
+async function api(path, method='GET', body=null) {
+  try {
+    const res = await fetch(API_BASE + path, {
+      method, headers:{'Content-Type':'application/json'},
+      body: body ? JSON.stringify(body) : null
+    });
+    return await res.json();
+  } catch(e) {
+    console.warn('API error:', e);
+    return null;
+  }
+}
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  $('page-'+name).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if(name==='dashboard') loadDashboard();
+  if(name==='pos') loadPOS();
+  if(name==='inventory') loadInventory();
+  if(name==='procurement') loadProcurement();
+  if(name==='sales') loadSales();
+}
+
+function openModal(id) { $(id).classList.add('open'); }
+function closeModal(id) { $(id).classList.remove('open'); }
+
+// ── Dashboard ──
+async function loadDashboard() {
+  const [stats, products, lowStock, sales] = await Promise.all([
+    api('/sales/dashboard'),
+    api('/inventory/products'),
+    api('/inventory/low-stock'),
+    api('/sales/?limit=5')
+  ]);
+  if(stats) {
+    $('stat-today-rev').textContent = fmt(stats.today_revenue);
+    $('stat-today-tx').textContent = stats.today_transactions + ' transactions';
+    $('stat-total-rev').textContent = fmt(stats.total_revenue);
+    $('stat-total-tx').textContent = stats.total_transactions + ' all time';
+  }
+  if(products) $('stat-products').textContent = products.length;
+  if(lowStock) {
+    $('stat-lowstock').textContent = lowStock.length;
+    $('low-stock-table').innerHTML = lowStock.length ? lowStock.map(p => `
+      <tr>
+        <td>${p.name}</td><td style="font-family:var(--mono)">${p.sku}</td>
+        <td style="font-family:var(--mono)">${p.stock_quantity}</td>
+        <td style="font-family:var(--mono)">${p.reorder_level}</td>
+        <td><span class="badge badge-danger">Low Stock</span></td>
+      </tr>`).join('') : '<tr><td colspan="5" class="empty">All products have sufficient stock</td></tr>';
+  }
+  if(sales) {
+    $('recent-sales-table').innerHTML = sales.length ? sales.map(s => `
+      <tr>
+        <td style="font-family:var(--mono)">${s.invoice_number}</td>
+        <td>${s.customer_name||'Walk-in'}</td>
+        <td>${fmt(s.total)}</td>
+        <td><span class="badge badge-accent">${s.payment_method}</span></td>
+        <td style="color:var(--muted)">${ts(s.created_at)}</td>
+      </tr>`).join('') : '<tr><td colspan="5" class="empty">No sales yet</td></tr>';
+  }
+}
+
+// ── POS ──
+async function loadPOS() {
+  const products = await api('/inventory/products');
+  if(products) { allProducts = products; renderProductGrid(products); }
+}
+
+function renderProductGrid(products) {
+  const grid = $('product-grid');
+  if(!products.length) { grid.innerHTML = '<div class="empty">No products found</div>'; return; }
+  grid.innerHTML = products.map(p => `
+    <div class="product-tile" onclick='addToCart(${JSON.stringify(p)})'>
+      <div class="pt-name">${p.name}</div>
+      <div class="pt-sku">${p.sku}</div>
+      <div class="pt-price">${fmt(p.unit_price)}</div>
+      <div class="pt-stock ${p.stock_quantity<=p.reorder_level?'badge-danger':''}">
+        ${p.stock_quantity} in stock
+      </div>
+    </div>`).join('');
+}
+
+function filterProducts() {
+  const q = $('pos-search').value.toLowerCase();
+  renderProductGrid(allProducts.filter(p => p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q)));
+}
+
+function addToCart(product) {
+  const existing = cart.find(i => i.product_id === product.id);
+  if(existing) { if(existing.qty < product.stock_quantity) existing.qty++; }
+  else cart.push({ product_id: product.id, name: product.name, unit_price: product.unit_price, qty: 1, stock: product.stock_quantity });
+  renderCart();
+}
+
+function updateQty(productId, delta) {
+  const item = cart.find(i => i.product_id === productId);
+  if(!item) return;
+  item.qty += delta;
+  if(item.qty <= 0) cart = cart.filter(i => i.product_id !== productId);
+  if(item.qty > item.stock) item.qty = item.stock;
+  renderCart();
+}
+
+function clearCart() { cart = []; renderCart(); }
+
+function renderCart() {
+  $('cart-count').textContent = `(${cart.reduce((s,i)=>s+i.qty,0)})`;
+  const container = $('cart-items');
+  if(!cart.length) { container.innerHTML = '<div class="empty">Add products to get started</div>'; updateCartTotals(); return; }
+  container.innerHTML = cart.map(i => `
+    <div class="cart-item">
+      <div class="ci-name">${i.name}</div>
+      <div class="ci-qty">
+        <button onclick="updateQty('${i.product_id}',-1)">−</button>
+        <span>${i.qty}</span>
+        <button onclick="updateQty('${i.product_id}',1)">+</button>
+      </div>
+      <div class="ci-price">${fmt(i.unit_price * i.qty)}</div>
+    </div>`).join('');
+  updateCartTotals();
+}
+
+function updateCartTotals() {
+  const subtotal = cart.reduce((s,i) => s + i.unit_price * i.qty, 0);
+  const discount = parseFloat($('cart-discount').value) || 0;
+  const tax = (subtotal - discount) * 0.18;
+  const total = subtotal - discount + tax;
+  $('cart-subtotal').textContent = fmt(subtotal);
+  $('cart-disc-display').textContent = '-' + fmt(discount);
+  $('cart-tax').textContent = fmt(tax);
+  $('cart-total').textContent = fmt(total);
+}
+
+async function processSale() {
+  if(!cart.length) return alert('Cart is empty');
+  const body = {
+    customer_name: $('cust-name').value || null,
+    payment_method: $('pay-method').value,
+    discount: parseFloat($('cart-discount').value) || 0,
+    tax_percent: 18,
+    items: cart.map(i => ({ product_id: i.product_id, quantity: i.qty, unit_price: i.unit_price, discount: 0 }))
+  };
+  const result = await api('/sales/', 'POST', body);
+  if(result && result.invoice_number) {
+    const s = result.sale;
+    $('sale-receipt').textContent = `Invoice: ${result.invoice_number}
+Customer: ${s.customer_name || 'Walk-in'}
+Items: ${cart.length}
+Subtotal: ${fmt(s.subtotal)}
+Discount: -${fmt(s.discount)}
+GST (18%): ${fmt(s.tax)}
+─────────────────
+TOTAL: ${fmt(s.total)}
+Payment: ${s.payment_method.toUpperCase()}
+Date: ${ts(s.created_at)}`;
+    cart = []; renderCart();
+    $('cust-name').value = '';
+    $('cart-discount').value = 0;
+    openModal('modal-sale-success');
+    await loadPOS();
+  } else { alert('Sale failed. Check API connection.'); }
+}
+
+// ── Inventory ──
+async function loadInventory() {
+  const [products, suppliers] = await Promise.all([api('/inventory/products'), api('/procurement/suppliers')]);
+  if(products) { allProducts = products; renderInventoryTable(products); }
+  if(suppliers) {
+    allSuppliers = suppliers;
+    const sel = $('pf-supplier');
+    sel.innerHTML = '<option value="">None</option>' + suppliers.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+  }
+}
+
+function renderInventoryTable(products) {
+  $('inventory-table').innerHTML = products.length ? products.map(p => `
+    <tr>
+      <td>${p.name}</td>
+      <td style="font-family:var(--mono)">${p.sku}</td>
+      <td>${p.category||'—'}</td>
+      <td>${fmt(p.unit_price)}</td>
+      <td>${p.cost_price ? fmt(p.cost_price) : '—'}</td>
+      <td style="font-family:var(--mono)">${p.stock_quantity}</td>
+      <td style="font-family:var(--mono)">${p.reorder_level}</td>
+      <td><span class="badge ${p.stock_quantity<=0?'badge-danger':p.stock_quantity<=p.reorder_level?'badge-warning':'badge-success'}">
+        ${p.stock_quantity<=0?'Out of stock':p.stock_quantity<=p.reorder_level?'Low':'In Stock'}</span></td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteProduct('${p.id}')">Delete</button></td>
+    </tr>`).join('') : '<tr><td colspan="9" class="empty">No products. Add your first product!</td></tr>';
+}
+
+function filterInventory() {
+  const q = $('inv-search').value.toLowerCase();
+  renderInventoryTable(allProducts.filter(p => p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q)));
+}
+
+async function saveProduct() {
+  const body = {
+    name: $('pf-name').value, sku: $('pf-sku').value,
+    category: $('pf-cat').value || null,
+    unit_price: parseFloat($('pf-price').value),
+    cost_price: parseFloat($('pf-cost').value) || null,
+    stock_quantity: parseInt($('pf-stock').value) || 0,
+    reorder_level: parseInt($('pf-reorder').value) || 10,
+    supplier_id: $('pf-supplier').value || null
+  };
+  if(!body.name || !body.sku || !body.unit_price) { $('product-form-alert').innerHTML = '<div class="alert alert-danger">Name, SKU and price are required.</div>'; return; }
+  const result = await api('/inventory/products', 'POST', body);
+  if(result) { closeModal('modal-add-product'); loadInventory(); }
+}
+
+async function deleteProduct(id) {
+  if(!confirm('Delete this product?')) return;
+  await api('/inventory/products/'+id, 'DELETE');
+  loadInventory();
+}
+
+// ── Procurement ──
+async function loadProcurement() {
+  const [suppliers, orders, products] = await Promise.all([api('/procurement/suppliers'), api('/procurement/orders'), api('/inventory/products')]);
+  if(suppliers) {
+    allSuppliers = suppliers;
+    $('suppliers-table').innerHTML = suppliers.length ? suppliers.map(s => `
+      <tr><td>${s.name}</td><td>${s.email||'—'}</td><td>${s.phone||'—'}</td></tr>`).join('') : '<tr><td colspan="3" class="empty">No suppliers</td></tr>';
+    const poSel = $('po-supplier-sel');
+    poSel.innerHTML = '<option value="">Select supplier</option>' + suppliers.map(s=>`<option value="${s.id}">${s.name}</option>`).join('');
+  }
+  if(orders) {
+    $('po-table').innerHTML = orders.length ? orders.map(o => `
+      <tr>
+        <td>${o.suppliers?.name||'—'}</td>
+        <td>${fmt(o.total_amount)}</td>
+        <td><span class="badge ${o.status==='received'?'badge-success':o.status==='approved'?'badge-accent':'badge-warning'}">${o.status}</span></td>
+        <td>
+          ${o.status==='pending'?`<button class="btn btn-success btn-sm" onclick="approveOrder('${o.id}')">Approve</button>`:''}
+          ${o.status==='approved'?`<button class="btn btn-primary btn-sm" onclick="receiveOrder('${o.id}')">Receive</button>`:''}
+        </td>
+      </tr>`).join('') : '<tr><td colspan="4" class="empty">No orders</td></tr>';
+  }
+  if(products) {
+    allProducts = products;
+    // Populate PO item selects if any exist
+    document.querySelectorAll('.po-product-sel').forEach(sel => {
+      const cur = sel.value;
+      sel.innerHTML = '<option value="">Select product</option>' + products.map(p=>`<option value="${p.id}">${p.name} (${p.sku})</option>`).join('');
+      sel.value = cur;
+    });
+  }
+}
+
+async function saveSupplier() {
+  const body = { name: $('sf-name').value, email: $('sf-email').value, phone: $('sf-phone').value, address: $('sf-addr').value };
+  if(!body.name) return;
+  await api('/procurement/suppliers', 'POST', body);
+  closeModal('modal-add-supplier');
+  loadProcurement();
+}
+
+function addPOItemRow() {
+  poItemCount++;
+  const id = poItemCount;
+  const row = document.createElement('div');
+  row.className = 'po-item-row'; row.id = 'po-row-'+id;
+  row.innerHTML = `
+    <select class="po-product-sel" id="po-prod-${id}">
+      <option value="">Select product</option>
+      ${allProducts.map(p=>`<option value="${p.id}">${p.name}</option>`).join('')}
+    </select>
+    <input type="number" id="po-qty-${id}" placeholder="Qty" min="1" value="1">
+    <input type="number" id="po-cost-${id}" placeholder="0.00" step="0.01" min="0">
+    <button class="btn btn-danger btn-sm" onclick="$('po-row-${id}').remove()">×</button>`;
+  $('po-items-builder').appendChild(row);
+}
+
+async function savePO() {
+  const supplier_id = $('po-supplier-sel').value;
+  if(!supplier_id) return alert('Select a supplier');
+  const items = [];
+  document.querySelectorAll('[id^=po-row-]').forEach(row => {
+    const id = row.id.split('-')[2];
+    const product_id = $(`po-prod-${id}`)?.value;
+    const quantity = parseInt($(`po-qty-${id}`)?.value);
+    const unit_cost = parseFloat($(`po-cost-${id}`)?.value);
+    if(product_id && quantity > 0 && unit_cost >= 0) items.push({product_id,quantity,unit_cost});
+  });
+  if(!items.length) return alert('Add at least one item');
+  const result = await api('/procurement/orders', 'POST', { supplier_id, notes: $('po-notes').value, items });
+  if(result) { closeModal('modal-create-po'); poItemCount=0; $('po-items-builder').querySelectorAll('.po-item-row').forEach(r=>r.remove()); loadProcurement(); }
+}
+
+async function approveOrder(id) {
+  await api('/procurement/orders/'+id+'/approve', 'PUT');
+  loadProcurement();
+}
+async function receiveOrder(id) {
+  if(!confirm('Mark as received and update stock?')) return;
+  await api('/procurement/orders/'+id+'/receive', 'PUT');
+  loadProcurement();
+}
+
+// ── Sales History ──
+async function loadSales() {
+  const sales = await api('/sales/?limit=100');
+  if(sales) {
+    $('sales-table').innerHTML = sales.length ? sales.map(s=>`
+      <tr>
+        <td style="font-family:var(--mono)">${s.invoice_number}</td>
+        <td>${s.customer_name||'Walk-in'}</td>
+        <td>${fmt(s.subtotal)}</td>
+        <td>${fmt(s.tax)}</td>
+        <td>-${fmt(s.discount)}</td>
+        <td style="font-weight:500">${fmt(s.total)}</td>
+        <td><span class="badge badge-accent">${s.payment_method}</span></td>
+        <td style="color:var(--muted)">${ts(s.created_at)}</td>
+      </tr>`).join('') : '<tr><td colspan="8" class="empty">No sales recorded yet</td></tr>';
+  }
+}
+
+// ── Init ──
+loadDashboard();
+</script>
+</body>
+</html>
