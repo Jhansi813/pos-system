@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>POS System</title>
+<title>Grocery & Supermarket POS</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
 
@@ -166,7 +166,10 @@
 
 <!-- Sidebar -->
 <aside class="sidebar">
-  <div class="logo">⬡ <span>POS</span>System</div>
+  <div class="logo">🛒 <span>Grocery</span>POS</div>
+  <div style="padding: 0 20px 16px; margin-top:-16px;">
+    <span style="font-size:10px; background:rgba(99,102,241,0.15); color:var(--accent2); padding:3px 8px; border-radius:20px; font-weight:500; letter-spacing:0.5px;">SUPERMARKET</span>
+  </div>
   <div class="nav-item active" onclick="showPage('dashboard')">
     <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
     Dashboard
@@ -188,6 +191,7 @@
     Sales History
   </div>
   <div style="margin-top: auto; padding: 16px 20px;">
+    <div style="font-size:11px; color:var(--muted); margin-bottom:6px;">🏪 Grocery &amp; Supermarket POS</div>
     <div style="font-size:11px; color:var(--muted);">API: <span style="font-family:var(--mono); color:var(--accent2);" id="api-status">localhost:8000</span></div>
     <input id="api-url" style="width:100%;margin-top:6px;font-size:11px;padding:5px 8px;" value="http://localhost:8000" oninput="API_BASE=this.value" placeholder="API URL">
   </div>
@@ -199,8 +203,11 @@
   <!-- Dashboard -->
   <div class="page active" id="page-dashboard">
     <div class="page-header">
-      <h1>Dashboard</h1>
-      <p>Overview of your business today</p>
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:6px;">
+        <h1>Dashboard</h1>
+        <span style="font-size:11px; background:rgba(16,185,129,0.12); color:#10b981; padding:4px 10px; border-radius:20px; font-weight:500; letter-spacing:0.6px; border:1px solid rgba(16,185,129,0.25);">🛒 GROCERY &amp; SUPERMARKET POS</span>
+      </div>
+      <p>Overview of your store's performance today</p>
     </div>
     <div class="stats-grid">
       <div class="stat-card">
@@ -243,8 +250,11 @@
   <!-- POS -->
   <div class="page" id="page-pos">
     <div class="page-header">
-      <h1>Point of Sale</h1>
-      <p>Click products to add to cart</p>
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:6px;">
+        <h1>Point of Sale</h1>
+        <span style="font-size:11px; background:rgba(99,102,241,0.12); color:var(--accent2); padding:4px 10px; border-radius:20px; font-weight:500; border:1px solid rgba(99,102,241,0.2);">Grocery Billing Counter</span>
+      </div>
+      <p>Click products to add to cart · Supports Cash, Card & UPI</p>
     </div>
     <div class="pos-layout">
       <div>
@@ -288,7 +298,7 @@
 
   <!-- Inventory -->
   <div class="page" id="page-inventory">
-    <div class="page-header"><h1>Inventory</h1><p>Manage products and stock levels</p></div>
+    <div class="page-header"><h1>Inventory</h1><p>Manage grocery products and stock levels · <span style="color:var(--accent2)">Grains · Dairy · Beverages · Snacks · Personal Care</span></p></div>
     <div class="toolbar">
       <div class="search-bar" style="margin:0;flex:1;max-width:300px;"><input type="text" placeholder="Search products..." id="inv-search" oninput="filterInventory()"></div>
       <button class="btn btn-primary" onclick="openModal('modal-add-product')">+ Add Product</button>
@@ -303,7 +313,7 @@
 
   <!-- Procurement -->
   <div class="page" id="page-procurement">
-    <div class="page-header"><h1>Procurement</h1><p>Manage suppliers and purchase orders</p></div>
+    <div class="page-header"><h1>Procurement</h1><p>Manage grocery suppliers and purchase orders</p></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
       <div>
         <div class="toolbar">
